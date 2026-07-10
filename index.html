@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE STALL — the 90-day decision trap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0b0e17;
+    --panel:rgba(255,255,255,.045);
+    --panel-line:rgba(255,255,255,.09);
+    --ink:#e8ecf4;
+    --ink-dim:#8b93a7;
+    --cyan:#22d3ee;
+    --amber:#f59e0b;
+    --violet:#a78bfa;
+    --red:#f87171;
+    --green:#34d399;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    background:
+      radial-gradient(1100px 600px at 75% -10%, rgba(34,211,238,.07), transparent 60%),
+      radial-gradient(900px 500px at 10% 110%, rgba(167,139,250,.06), transparent 60%),
+      var(--bg);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    min-height:100vh;
+    display:flex;flex-direction:column;align-items:center;
+    padding:28px 20px 40px;
+  }
+  .wrap{width:100%;max-width:960px}
+
+  /* ---------- header ---------- */
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:18px}
+  .brand h1{font-size:30px;font-weight:900;letter-spacing:.14em}
+  .brand h1 span{color:var(--amber)}
+  .brand p{color:var(--ink-dim);font-size:13px;margin-top:3px;letter-spacing:.02em}
+  .hud{display:flex;gap:12px;align-items:center}
+  .day-pill{
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;
+    padding:8px 14px;font-weight:700;font-size:14px;min-width:88px;text-align:center;
+  }
+  .day-pill small{display:block;font-size:10px;color:var(--ink-dim);font-weight:600;letter-spacing:.12em;margin-bottom:1px}
+  .patience{background:var(--panel);border:1px solid var(--panel-line);border-radius:10px;padding:8px 14px;min-width:190px}
+  .patience small{font-size:10px;color:var(--ink-dim);font-weight:600;letter-spacing:.12em}
+  .patience .row{display:flex;align-items:center;gap:10px;margin-top:4px}
+  .pat-track{flex:1;height:8px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+  .pat-fill{height:100%;width:100%;border-radius:5px;background:linear-gradient(90deg,var(--green),var(--cyan));transition:width .8s cubic-bezier(.22,1,.36,1), background-color .5s}
+  .pat-fill.low{background:linear-gradient(90deg,var(--red),var(--amber))}
+  #patNum{font-weight:800;font-size:14px;min-width:38px;text-align:right}
+
+  /* ---------- map ---------- */
+  .map-card{
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:16px;
+    padding:14px 10px 4px;margin-bottom:16px;
+  }
+  svg{width:100%;height:auto;display:block}
+  .node{fill:#151a29;stroke:rgba(255,255,255,.25);stroke-width:2}
+  .node.reached{stroke:var(--cyan);filter:drop-shadow(0 0 6px rgba(34,211,238,.55))}
+  .node.current{stroke:var(--amber);animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{stroke-opacity:1}50%{stroke-opacity:.35}}
+  .node-label{fill:var(--ink-dim);font-size:12px;font-weight:600;text-anchor:middle;font-family:'Inter',sans-serif}
+  .node-label.hot{fill:var(--ink)}
+  .ghost{fill:none;stroke:rgba(255,255,255,.14);stroke-width:1.6;stroke-dasharray:3 6;opacity:0;transition:opacity .6s}
+  .ghost.show{opacity:1}
+  .ghost.withered{stroke:rgba(255,255,255,.05);transition:stroke 1s, opacity 1s;opacity:.5}
+  .taken{fill:none;stroke-width:3.5;stroke-linecap:round}
+  .glow{filter:drop-shadow(0 0 5px currentColor)}
+  .map-legend{display:flex;gap:16px;justify-content:center;padding:8px 0 10px;flex-wrap:wrap}
+  .map-legend span{font-size:11px;color:var(--ink-dim);display:flex;align-items:center;gap:6px;font-weight:600}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+
+  /* ---------- scenario ---------- */
+  .scenario{
+    background:var(--panel);border:1px solid var(--panel-line);border-radius:16px;
+    padding:24px;transition:opacity .4s, transform .4s;
+  }
+  .scenario.fade{opacity:0;transform:translateY(8px)}
+  .sc-kicker{font-size:11px;font-weight:800;letter-spacing:.18em;color:var(--amber);margin-bottom:8px}
+  .sc-text{font-size:18px;line-height:1.55;font-weight:500;margin-bottom:20px}
+  .opts{display:flex;flex-direction:column;gap:10px}
+  .opt{
+    display:flex;align-items:center;gap:14px;text-align:left;width:100%;
+    background:rgba(255,255,255,.03);border:1px solid var(--panel-line);border-radius:12px;
+    padding:14px 16px;cursor:pointer;color:var(--ink);font-family:inherit;
+    transition:border-color .2s, background .2s, transform .15s;
+  }
+  .opt:hover:not(:disabled){transform:translateX(4px);background:rgba(255,255,255,.06)}
+  .opt:disabled{cursor:default;opacity:.5}
+  .opt .tag{
+    flex-shrink:0;font-size:10px;font-weight:800;letter-spacing:.1em;border-radius:6px;
+    padding:5px 8px;min-width:96px;text-align:center;
+  }
+  .opt.t-decide:hover:not(:disabled){border-color:var(--cyan)}
+  .opt.t-wait:hover:not(:disabled){border-color:var(--amber)}
+  .opt.t-punt:hover:not(:disabled){border-color:var(--violet)}
+  .t-decide .tag{background:rgba(34,211,238,.12);color:var(--cyan)}
+  .t-wait .tag{background:rgba(245,158,11,.12);color:var(--amber)}
+  .t-punt .tag{background:rgba(167,139,250,.12);color:var(--violet)}
+  .opt .body{flex:1}
+  .opt .body b{display:block;font-size:15px;font-weight:600;margin-bottom:2px}
+  .opt .body small{color:var(--ink-dim);font-size:12.5px}
+  .opt .cost{flex-shrink:0;font-size:11px;font-weight:700;color:var(--ink-dim)}
+  .opt.t-wait .cost{color:var(--amber)}
+
+  /* ---------- reveal ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(8,10,18,.88);backdrop-filter:blur(6px);
+    display:none;align-items:center;justify-content:center;z-index:50;padding:20px;
+  }
+  .overlay.on{display:flex}
+  .convene{font-size:22px;font-weight:700;letter-spacing:.02em;text-align:center}
+  .convene .dots::after{content:'';animation:dots 1.2s steps(4) infinite}
+  @keyframes dots{0%{content:''}25%{content:'.'}50%{content:'..'}75%{content:'...'}}
+
+  .verdict{
+    display:none;max-width:520px;width:100%;
+    background:linear-gradient(160deg,#141a2c,#0d1120);
+    border:1px solid var(--vc,#f87171);border-radius:20px;padding:30px 30px 22px;
+    box-shadow:0 0 60px -12px var(--vc,#f87171), inset 0 1px 0 rgba(255,255,255,.06);
+    animation:cardin .55s cubic-bezier(.22,1,.36,1);
+  }
+  @keyframes cardin{from{opacity:0;transform:scale(.92) translateY(14px)}to{opacity:1;transform:none}}
+  .verdict.on{display:block}
+  .v-status{
+    display:inline-block;font-size:11px;font-weight:900;letter-spacing:.22em;
+    color:var(--vc);border:1px solid var(--vc);border-radius:7px;padding:6px 12px;margin-bottom:14px;
+  }
+  .v-title{font-size:38px;font-weight:900;letter-spacing:.02em;line-height:1.05;margin-bottom:10px}
+  .v-text{color:#c4cad8;font-size:15px;line-height:1.6;margin-bottom:20px}
+  .v-trace{display:flex;gap:8px;margin-bottom:20px}
+  .v-chip{flex:1;border-radius:10px;padding:9px 6px;text-align:center;font-size:10.5px;font-weight:800;letter-spacing:.06em;border:1px solid}
+  .v-chip.decide{color:var(--cyan);border-color:rgba(34,211,238,.4);background:rgba(34,211,238,.08)}
+  .v-chip.wait{color:var(--amber);border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08)}
+  .v-chip.punt{color:var(--violet);border-color:rgba(167,139,250,.4);background:rgba(167,139,250,.08)}
+  .v-stats{display:flex;gap:10px;margin-bottom:20px}
+  .v-stat{flex:1;background:rgba(255,255,255,.04);border:1px solid var(--panel-line);border-radius:10px;padding:10px 12px}
+  .v-stat small{display:block;font-size:9.5px;color:var(--ink-dim);font-weight:700;letter-spacing:.12em;margin-bottom:3px}
+  .v-stat b{font-size:20px;font-weight:800}
+  .v-fact{font-size:12.5px;color:var(--ink-dim);line-height:1.55;border-top:1px solid var(--panel-line);padding-top:14px;margin-bottom:16px}
+  .v-fact b{color:var(--ink)}
+  .v-foot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .v-brand{font-size:11px;font-weight:800;letter-spacing:.16em;color:var(--ink-dim)}
+  .v-brand span{color:var(--amber)}
+  .again{
+    background:var(--ink);color:#0b0e17;border:none;border-radius:9px;padding:10px 18px;
+    font-family:inherit;font-weight:800;font-size:13px;cursor:pointer;letter-spacing:.04em;
+  }
+  .again:hover{background:#fff}
+
+  footer{max-width:960px;width:100%;margin-top:18px;color:var(--ink-dim);font-size:11.5px;line-height:1.6;text-align:center}
+
+  @media (max-width:768px){
+    header{flex-direction:column;align-items:stretch}
+    .hud{justify-content:space-between}
+    .brand h1{font-size:24px}
+    .sc-text{font-size:16px}
+    .v-title{font-size:30px}
+  }
+  @media (max-width:480px){
+    body{padding:18px 12px 30px}
+    .opt{flex-wrap:wrap;gap:8px}
+    .opt .cost{width:100%;text-align:right}
+    .patience{min-width:150px}
+    .scenario{padding:18px}
+    .verdict{padding:22px 18px 16px}
+    .v-title{font-size:26px}
+    .v-stats{flex-direction:column}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>THE <span>STALL</span></h1>
+      <p>Three decisions. Ninety days. The safe option is not what you think.</p>
+    </div>
+    <div class="hud">
+      <div class="day-pill"><small>TIMELINE</small><span id="dayNum">Day 12</span></div>
+      <div class="patience">
+        <small>BOARD PATIENCE</small>
+        <div class="row">
+          <div class="pat-track"><div class="pat-fill" id="patFill"></div></div>
+          <span id="patNum">100%</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <div class="map-card">
+    <svg id="map" viewBox="0 0 880 300" xmlns="http://www.w3.org/2000/svg" aria-label="Decision path map"></svg>
+    <div class="map-legend">
+      <span><i class="dot" style="background:var(--cyan)"></i>MAKE THE CALL</span>
+      <span><i class="dot" style="background:var(--amber)"></i>WAIT FOR DATA</span>
+      <span><i class="dot" style="background:var(--violet)"></i>PASS IT UP</span>
+      <span><i class="dot" style="background:rgba(255,255,255,.18)"></i>FUTURES YOU LOSE</span>
+    </div>
+  </div>
+
+  <div class="scenario" id="scenario"></div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="convene" id="convene">Day <span id="boardDay">90</span> — the board convenes<span class="dots"></span></div>
+  <div class="verdict" id="verdict">
+    <span class="v-status" id="vStatus"></span>
+    <div class="v-title" id="vTitle"></div>
+    <div class="v-text" id="vText"></div>
+    <div class="v-trace" id="vTrace"></div>
+    <div class="v-stats">
+      <div class="v-stat"><small>BOARD PATIENCE LEFT</small><b id="vPat"></b></div>
+      <div class="v-stat"><small>DAYS TO VERDICT</small><b id="vDays"></b></div>
+      <div class="v-stat"><small>REAL DECISIONS MADE</small><b id="vDec"></b></div>
+    </div>
+    <div class="v-fact">In a study of <b>1,087 board members</b> who fired a CEO, the #1 reason wasn't wrong decisions — it was <b>slow ones</b>: the inability to move fast enough. Not bad judgment. <b>No judgment.</b></div>
+    <div class="v-foot">
+      <span class="v-brand">THE <span>STALL</span> · THE 90-DAY DECISION TRAP</span>
+      <button class="again" onclick="location.reload()">RUN IT AGAIN</button>
+    </div>
+  </div>
+</div>
+
+<footer>
+  Every scenario is fictional; no real companies depicted. Verdict logic dramatizes findings from Leadership IQ's study of 1,087 board members (original study mid-2000s, widely re-cited in 2026 coverage of decision speed). Self-contained file — uses Google Fonts (Inter), so first load needs internet.
+</footer>
+
+<script>
+const SCENARIOS = [
+  {
+    day: 12,
+    text: "Day 12 in the job. Your biggest customer just threatened to walk unless you cut prices 20%. Your CFO says the math doesn't work. Everyone in the room is looking at you.",
+    options: [
+      { type:"decide", label:"Counter today: 8% cut for a 2-year commitment.", desc:"They might walk. But you'll know by Friday.", delay:0 },
+      { type:"wait",   label:"Commission a 3-week pricing study first.", desc:"You can't be blamed for following the data.", delay:21 },
+      { type:"punt",   label:"Forward it to the board with three options.", desc:"And carefully, no recommendation.", delay:14 }
+    ]
+  },
+  {
+    day: 41,
+    text: "Your two best VPs are publicly at war over a botched launch. The team has started picking sides. Real work has quietly stopped.",
+    options: [
+      { type:"decide", label:"Back one of them today, in front of everyone.", desc:"Someone talented will hate you by tonight.", delay:0 },
+      { type:"wait",   label:"Let it cool off. Revisit next month.", desc:"Adults resolve these things. Usually.", delay:21 },
+      { type:"punt",   label:"Hand it to HR for a formal review.", desc:"A process nobody can fault you for.", delay:14 }
+    ]
+  },
+  {
+    day: 78,
+    text: "A rival just shipped the exact feature your team has spent six months perfecting. Yours is better — but it isn't done.",
+    options: [
+      { type:"decide", label:"Ship Friday, flaws and all.", desc:"Fix it in public. Own the bugs.", delay:0 },
+      { type:"wait",   label:"Hold for the polished v2 next quarter.", desc:"Better late than embarrassing. Right?", delay:21 },
+      { type:"punt",   label:"Spin up a task force to reassess the roadmap.", desc:"Six smart people, one shared alibi.", delay:14 }
+    ]
+  }
+];
+
+const COLORS = { decide:"#22d3ee", wait:"#f59e0b", punt:"#a78bfa" };
+const TAGS   = { decide:"MAKE THE CALL", wait:"WAIT FOR DATA", punt:"PASS IT UP" };
+const COSTS  = { decide:8, punt:18 };            // wait escalates: 28, 34, 40
+const NODE_X = [64, 306, 548, 806];
+const MID_Y  = [62, 150, 238];                    // decide up, wait mid, punt down
+const NS = "http://www.w3.org/2000/svg";
+
+let idx = 0, patience = 100, waits = 0, delay = 0;
+let counts = { decide:0, wait:0, punt:0 };
+let choices = [];
+let segPaths = [];   // segPaths[i] = [path,path,path]
+let busy = false;
+
+const svg = document.getElementById("map");
+
+function el(name, attrs){
+  const n = document.createElementNS(NS, name);
+  for (const k in attrs) n.setAttribute(k, attrs[k]);
+  return n;
+}
+
+function segD(i, k){
+  const x1 = NODE_X[i] + 18, x2 = NODE_X[i+1] - 18, cy = MID_Y[k];
+  return "M " + x1 + " 150 C " + (x1+80) + " " + cy + ", " + (x2-80) + " " + cy + ", " + x2 + " 150";
+}
+
+function buildMap(){
+  // segments (ghost futures)
+  for (let i = 0; i < 3; i++){
+    segPaths[i] = [];
+    for (let k = 0; k < 3; k++){
+      const p = el("path", { d: segD(i,k), class:"ghost" });
+      svg.appendChild(p);
+      segPaths[i].push(p);
+    }
+  }
+  // nodes
+  const labels = ["DAY 12", "DAY 41", "DAY 78", "BOARD"];
+  for (let i = 0; i < 4; i++){
+    const c = el("circle", { cx:NODE_X[i], cy:150, r:16, class:"node", id:"node"+i });
+    svg.appendChild(c);
+    const t = el("text", { x:NODE_X[i], y:190, class:"node-label", id:"nlabel"+i });
+    t.textContent = labels[i];
+    svg.appendChild(t);
+  }
+  document.getElementById("node0").classList.add("reached","current");
+  document.getElementById("nlabel0").classList.add("hot");
+  segPaths[0].forEach(p => p.classList.add("show"));
+}
+
+function renderScenario(){
+  const s = SCENARIOS[idx];
+  const box = document.getElementById("scenario");
+  box.classList.add("fade");
+  setTimeout(() => {
+    box.innerHTML =
+      '<div class="sc-kicker">DECISION ' + (idx+1) + ' OF 3</div>' +
+      '<div class="sc-text">' + s.text + '</div>' +
+      '<div class="opts">' +
+      s.options.map((o, k) =>
+        '<button class="opt t-' + o.type + '" onclick="choose(' + k + ')">' +
+          '<span class="tag">' + TAGS[o.type] + '</span>' +
+          '<span class="body"><b>' + o.label + '</b><small>' + o.desc + '</small></span>' +
+          '<span class="cost">' + (o.delay ? "+" + o.delay + " days" : "today") + '</span>' +
+        '</button>'
+      ).join("") +
+      '</div>';
+    box.classList.remove("fade");
+  }, 250);
+}
+
+function animatePatience(target){
+  const fill = document.getElementById("patFill");
+  const num  = document.getElementById("patNum");
+  fill.style.width = target + "%";
+  if (target < 40) fill.classList.add("low");
+  const start = parseInt(num.textContent, 10) || 0;
+  const t0 = performance.now();
+  function step(t){
+    const f = Math.min(1, (t - t0) / 800);
+    num.textContent = Math.round(start + (target - start) * f) + "%";
+    if (f < 1) requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function choose(k){
+  if (busy) return;
+  busy = true;
+  document.querySelectorAll(".opt").forEach(b => b.disabled = true);
+
+  const opt  = SCENARIOS[idx].options[k];
+  const type = opt.type;
+  counts[type]++;
+  choices.push(type);
+  delay += opt.delay;
+
+  let cost;
+  if (type === "wait"){ waits++; cost = 22 + 6 * waits; }   // 28, 34, 40
+  else cost = COSTS[type];
+  patience = Math.max(0, patience - cost);
+  animatePatience(patience);
+
+  // draw chosen branch, wither the rest
+  const seg = segPaths[idx];
+  const order = { decide:0, wait:1, punt:2 };
+  seg.forEach((p, j) => {
+    if (j === order[type]){
+      p.classList.remove("ghost","show");
+      p.classList.add("taken","glow");
+      p.style.stroke = COLORS[type];
+      const len = p.getTotalLength();
+      p.style.strokeDasharray = len;
+      p.style.strokeDashoffset = len;
+      p.getBoundingClientRect();  // force reflow
+      p.style.transition = "stroke-dashoffset .8s cubic-bezier(.4,0,.2,1)";
+      p.style.strokeDashoffset = "0";
+    } else {
+      p.classList.add("withered");
+    }
+  });
+
+  // advance nodes + day counter
+  const cur = idx, next = idx + 1;
+  setTimeout(() => {
+    document.getElementById("node"+cur).classList.remove("current");
+    const n = document.getElementById("node"+next);
+    n.classList.add("reached");
+    document.getElementById("nlabel"+next).classList.add("hot");
+    const nextDay = (next < 3) ? SCENARIOS[next].day + delay : 90 + delay;
+    document.getElementById("dayNum").textContent = "Day " + nextDay;
+    if (next < 3){
+      n.classList.add("current");
+      document.getElementById("nlabel"+next).textContent = "DAY " + nextDay;
+      segPaths[next].forEach(p => p.classList.add("show"));
+      idx = next;
+      renderScenario();
+      busy = false;
+    } else {
+      document.getElementById("nlabel3").textContent = "BOARD · DAY " + nextDay;
+      setTimeout(reveal, 500);
+    }
+  }, 850);
+}
+
+function verdictFor(c){
+  if (c.wait >= 2) return {
+    status:"FIRED", color:"#f87171", title:"THE GHOST",
+    text:"You never made a wrong call. You never made a call. The board didn't fire your judgment — they fired the silence where it should have been."
+  };
+  if (c.punt >= 2) return {
+    status:"FIRED", color:"#f87171", title:"THE DEFLECTOR",
+    text:"Every hard call went somewhere else — the board, HR, a task force. Eventually the board asked what the middle box on the org chart was for."
+  };
+  if (c.decide === 3) return {
+    status:"RETAINED", color:"#34d399", title:"THE OPERATOR",
+    text:"Three calls in ninety days. One was probably wrong. The board renewed you anyway — because motion they can steer beats a stall they can't."
+  };
+  if (c.decide === 2) return {
+    status:"RETAINED", color:"#22d3ee", title:"THE CLOSER",
+    text:"Two real decisions and one flinch. Survivable — this time. The flinch is what they'll bring up next quarter."
+  };
+  return {
+    status:"PROBATION", color:"#f59e0b", title:"THE COIN FLIP",
+    text:"One call, one stall, one dodge. The board gave you ninety more days. They are already interviewing."
+  };
+}
+
+function reveal(){
+  const boardDay = 90 + delay;
+  document.getElementById("boardDay").textContent = boardDay;
+  document.getElementById("overlay").classList.add("on");
+  setTimeout(() => {
+    const v = verdictFor(counts);
+    document.getElementById("convene").style.display = "none";
+    const card = document.getElementById("verdict");
+    card.style.setProperty("--vc", v.color);
+    document.getElementById("vStatus").textContent = v.status;
+    document.getElementById("vTitle").textContent  = v.title;
+    document.getElementById("vText").textContent   = v.text;
+    document.getElementById("vTrace").innerHTML = choices.map(t =>
+      '<span class="v-chip ' + t + '">' + TAGS[t] + '</span>').join("");
+    document.getElementById("vPat").textContent  = patience + "%";
+    document.getElementById("vDays").textContent = boardDay;
+    document.getElementById("vDec").textContent  = counts.decide + " / 3";
+    card.classList.add("on");
+  }, 1700);
+}
+
+buildMap();
+renderScenario();
+</script>
+</body>
+</html>
